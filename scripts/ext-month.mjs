@@ -21,7 +21,9 @@ const wd = mkdtempSync(join(tmpdir(), 'o-')), PORT = 18457;
 
 // 달마다 다른 펀치. 어느 달을 읽었는지 숫자만 보고 알 수 있게 출근 시각을 다르게 둔다.
 const MONTHS = {
-  6: [['06.01', '월', '09:00:00', '19:00:00'], ['06.02', '화', '09:00:00', '19:00:00']],
+  6: [['06.01', '월', '09:00:00', '19:00:00'], ['06.02', '화', '09:00:00', '19:00:00'],
+    // 3일 밤이 자정을 넘겨 4일 카드의 IN에 붙은 경우. 4일의 진짜 근무는 상세의 둘째 기록(초과 4시간 3분).
+    ['06.03', '수', '00:07:02', '00:07:09'], ['06.04', '목', '00:07:02', '23:34:50']],
   7: [['07.01', '수', '11:00:00', '23:00:00'], ['07.02', '목', '11:00:00', '23:00:00']],
 };
 const cardsHTML = (mo) => MONTHS[mo].map(([md, dw, i, o], k) =>
@@ -62,6 +64,7 @@ const srv = createServer({ key: readFileSync(join(wd,'k')), cert: readFileSync(j
   rs.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   const p = rq.url.split('?')[0];
   if (p === '/InOutMng/InOutHistory') return rs.end(page(frozen, shape));
+  if (p.startsWith('/InOutMng/InOutDetail')) return rs.end('<body><input value="00:07:02 ~ 00:07:09"><input value="10:01:27 ~ 23:34:50"><input value="10:01:27 ~ 20:00:00"></body>');
   if (p === '/InOutMng/List') return rs.end('<body><ul></ul></body>');
   if (p === '/ApprovalMng/Index') return rs.end('<body></body>');
   if (p.startsWith('/Leave')) return rs.end('<body><ul class="card_list"></ul></body>');
@@ -94,7 +97,7 @@ for (const [name, s] of [['글자 버튼(이전 달)', 'worded'], ['아이콘 �
   check(`[${name}] 7월(기본 화면) 조회`, jul?.ok && jul.data.summary.wdOtText === '5시간 00분',
     jul?.ok ? jul.data.summary.wdOtText : jul?.error);
   const jun = await ask('2026-06');
-  check(`[${name}] 6월로 이동해 6월 데이터 반환`, jun?.ok && jun.data.summary.wdOtText === '1시간 00분',
+  check(`[${name}] 6월로 이동해 6월 데이터 반환`, jun?.ok && jun.data.summary.wdOtText === '5시간 03분',
     jun?.ok ? `평일초과 ${jun.data.summary.wdOtText}` : jun?.error);
   check(`[${name}] 6월 펀치가 09:00~19:00`, jun?.ok && jun.data.days[0]?.inText === '09:00',
     jun?.ok ? jun.data.days[0]?.inText : jun?.error);
