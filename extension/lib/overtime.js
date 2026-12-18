@@ -2,7 +2,7 @@
 // 계산(cardsToByDay + buildDays)은 전부 코어. 여기선 타임인아웃에서 "가져오는" 일만 한다.
 import { openTab, goto, evaluate, closeTab, assertLoggedIn } from './tab.js';
 import { getLeaveByDay } from './timeinout.js';
-import { buildDays, cardsToByDay, parseCardInOut } from '../core/attendance.js';
+import { buildDays, cardsToByDay, parseCardInOut, realShift } from '../core/attendance.js';
 
 const USER_HOST = 'https://user.timeinout.kr';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -265,10 +265,8 @@ async function fixSpillover(tabId, cards, hrefs) {
       try {
         const html = await (await fetch(href, { credentials: 'include' })).text();
         box.innerHTML = html.replace(/<script[\s\S]*?<\/script>/gi, '');
-        const v = [...box.querySelectorAll('input')].map((i) => i.value || '')
-          .find((x) => /\d{1,2}:\d{2}:\d{2}\s*~\s*\d{1,2}:\d{2}:\d{2}/.test(x)) || '';
-        out.push(v);
-      } catch { out.push(''); }
+        out.push([...box.querySelectorAll('input')].map((i) => i.value || ''));
+      } catch { out.push([]); }
     }
     box.remove();
     return out;
@@ -276,12 +274,8 @@ async function fixSpillover(tabId, cards, hrefs) {
 
   const overrides = {};
   suspects.forEach((d, i) => {
-    const m = (vals[i] || '').match(/(\d{1,2}):(\d{2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2}):(\d{2})/);
-    if (!m) return;
-    let inH = +m[1] + +m[2] / 60 + +m[3] / 3600;
-    let outH = +m[4] + +m[5] / 60 + +m[6] / 3600;
-    if (outH < inH) outH += 24;
-    overrides[d] = { inH: +inH.toFixed(4), outH: +outH.toFixed(4) };
+    const shift = realShift(vals?.[i] || [], parsed[d].inH);
+    if (shift) overrides[d] = shift;
   });
   return overrides;
 }

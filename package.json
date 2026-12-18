@@ -15,6 +15,7 @@
     "ext:month": "node scripts/ext-month.mjs",
     "ext:parity": "node scripts/summary-parity.mjs",
     "ext:break": "node scripts/break-rule.mjs",
+    "ext:spillover": "node scripts/spillover.mjs",
     "ext:rules": "node scripts/rules.mjs",
     "ext:probe": "node scripts/probe-month.mjs",
     "ext:probe-bizplay": "node scripts/probe-bizplay.mjs",

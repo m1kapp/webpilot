@@ -8,8 +8,8 @@ import { getBrowser, closeBrowser, snap } from './browser.mjs';
 import { authPath, ensureAuthDir } from './paths.mjs';
 // 계산·파싱은 전부 코어(src/core)에 있다. 이 파일은 Playwright로 "가져오는" 일만 한다.
 import { DOW, KR_HOLIDAYS, monthRange, submitDateRange, yearRange } from '../core/calendar.mjs';
-import { fmt, mapPool, parseTimeH, stopwatch } from '../core/util.mjs';
-import { buildDays, cardsToByDay, parseCardInOut, rowsToByDay } from '../core/attendance.mjs';
+import { fmt, mapPool, stopwatch } from '../core/util.mjs';
+import { buildDays, cardsToByDay, parseCardInOut, realShift, rowsToByDay } from '../core/attendance.mjs';
 export { closeBrowser };
 export { fmt };
 
@@ -470,16 +470,10 @@ async function fixSpilloverDays(context, cards, hrefs) {
     try {
       const dp = await context.newPage();
       await dp.goto(`${USER_HOST}${hrefs[d]}`, { waitUntil: 'networkidle', timeout: 15000 });
-      const val = await dp.evaluate(() => {
-        const inputs = [...document.querySelectorAll('input')].map((i) => i.value || '');
-        return inputs.find((v) => /\d{1,2}:\d{2}:\d{2}\s*~\s*\d{1,2}:\d{2}:\d{2}/.test(v)) || '';
-      });
+      const values = await dp.evaluate(() => [...document.querySelectorAll('input')].map((i) => i.value || ''));
       await dp.close();
-      const m = val.match(/(\d{1,2}:\d{2}:\d{2})\s*~\s*(\d{1,2}:\d{2}:\d{2})/);
-      if (!m) return;
-      let inH = parseTimeH(m[1]), outH = parseTimeH(m[2]);
-      if (inH != null && outH != null && outH < inH) outH += 24;
-      overrides[d] = { inH, outH };
+      const shift = realShift(values, parsed[d].inH);
+      if (shift) overrides[d] = shift;
     } catch { /* 상세조회 실패 — 원래 카드값 유지 */ }
   });
   if (Object.keys(overrides).length) {

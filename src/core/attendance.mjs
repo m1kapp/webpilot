@@ -229,6 +229,17 @@ export function rowsToByDay(rows) {
 }
 
 // 카드 텍스트에서 IN/OUT 시각만 가볍게 파싱 (스필오버 의심 탐지용 — cardsToByDay와 로직 공유)
+// 자정을 넘겨 찍힌 전날 기록이 카드의 IN에 붙은 날, 상세 화면의 "HH:MM:SS ~ HH:MM:SS" 값들에서 진짜 근무를 고른다.
+// 상세에는 그날 찍힌 기록이 다 나온다. 카드의 IN에서 시작하는 것은 전날 밤 기록이라, 다른 기록이 있으면 그게 진짜다.
+export function realShift(values, cardInH) {
+  const spans = values.map((v) => (v || '').match(/(\d{1,2}):(\d{2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2}):(\d{2})/)).filter(Boolean).map((m) => {
+    const [a, b, c, d, e, f] = m.slice(1).map(Number);
+    const inH = a + b / 60 + c / 3600, outH = d + e / 60 + f / 3600;
+    return { inH, outH: outH < inH ? outH + 24 : outH };
+  });
+  return spans.find((s) => Math.abs(s.inH - cardInH) > 0.02) || spans[0] || null; // 카드 시각은 초가 없을 수 있어 1분 여유
+}
+
 export function parseCardInOut(t) {
   const inM = (t.match(/IN\s+([\d:]+|-)/) || [])[1];
   const outM = (t.match(/OUT\s+([\d:]+|-)/) || [])[1];
